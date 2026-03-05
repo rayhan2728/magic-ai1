@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rayhan AI Ultra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { background: #0e0e10; color: white; font-family: system-ui; overflow: hidden; margin: 0; }
+        .sidebar { width: 260px; background: #161618; border-right: 1px solid #2d2d2d; }
+        .user-msg { background: #3a3a3a; padding: 12px 18px; border-radius: 20px; align-self: flex-end; max-width: 75%; margin-bottom: 15px; }
+        .ai-msg { max-width: 85%; margin-bottom: 25px; line-height: 1.6; background: #252529; padding: 12px 18px; border-radius: 20px; align-self: flex-start; }
+        .typing { border-right: 2px solid white; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { border-color: transparent } 50% { border-color: white } }
+        #chat-box { overflow-y: auto; scroll-behavior: smooth; }
+        .lang-btn { width: 45px; height: 45px; border-radius: 50%; border: 1px solid #444; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; background: #1c1c1f; }
+        .lang-btn.active { background: #2563eb; border-color: #2563eb; transform: scale(1.1); }
+        .live-active { color: #ef4444; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+    </style>
+</head>
+
+<body class="flex h-screen">
+
+<aside class="sidebar p-4 flex flex-col">
+    <h2 class="text-xl font-bold mb-6 text-blue-500">Rayhan AI Ultra</h2>
+    <button onclick="newChat()" class="bg-blue-600 hover:bg-blue-700 p-3 rounded-lg mb-6 transition">New Chat</button>
+    
+    <div class="text-xs text-gray-400 mb-2">TOOLS</div>
+    <div class="flex flex-col gap-2 mb-6">
+        <button onclick="setMode('chat')" class="text-left p-2 hover:bg-gray-800 rounded">Chat Mode</button>
+        <button onclick="setMode('image')" class="text-left p-2 hover:bg-gray-800 rounded">Image Gen</button>
+        <button onclick="setMode('code')" class="text-left p-2 hover:bg-gray-800 rounded">Code Gen</button>
+    </div>
+
+    <div class="text-xs text-gray-400 mb-2">MODEL</div>
+    <select id="model-select" class="bg-black border border-gray-700 p-2 text-sm rounded outline-none w-full">
+        <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash</option>
+        <option value="deepseek/deepseek-chat">DeepSeek V3</option>
+        <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+    </select>
+
+    <button onclick="toggleSettings()" class="mt-auto bg-gray-800 p-3 rounded-lg flex items-center justify-center gap-2">
+        <i class="fa fa-cog"></i> Settings
+    </button>
+</aside>
+
+<main class="flex-1 flex flex-col relative">
+    <header class="p-4 border-b border-gray-800 flex justify-between items-center bg-[#0e0e10]">
+        <div id="mode-name" class="font-medium text-blue-400">Chat Mode</div>
+        <div id="clock" class="text-sm font-mono text-gray-500"></div>
+    </header>
+
+    <div id="chat-box" class="flex-1 p-6 flex flex-col overflow-y-auto"></div>
+
+    <div class="p-4 bg-[#0e0e10]">
+        <div class="flex gap-2 bg-[#1c1c1f] rounded-xl p-2 border border-gray-800 shadow-2xl">
+            <textarea id="user-input" rows="1" placeholder="Type here..." class="flex-1 bg-transparent outline-none p-2 resize-none text-white"></textarea>
+            <button id="voice-btn" class="p-2 text-gray-400 hover:text-white"><i class="fa fa-microphone"></i></button>
+            <button id="send-btn" class="bg-blue-600 px-5 rounded-lg hover:bg-blue-700 transition"><i class="fa fa-paper-plane"></i></button>
+        </div>
+    </div>
+</main>
+
+<div class="w-20 border-l border-gray-800 flex flex-col items-center gap-8 py-8 bg-[#111113]">
+    <div class="flex flex-col gap-4 items-center">
+        <div id="lang-bn" onclick="setLang('bn-BD')" class="lang-btn active">বাং</div>
+        <div id="lang-en" onclick="setLang('en-US')" class="lang-btn">EN</div>
+        <div id="lang-hi" onclick="setLang('hi-IN')" class="lang-btn">हिं</div>
+    </div>
+    <div class="h-[1px] w-10 bg-gray-800"></div>
+    <button id="live-voice-btn" onclick="toggleLiveVoice()" class="w-12 h-12 rounded-full bg-gray-800 flex items-center justify-center text-xl">
+        <i class="fa fa-volume-up"></i>
+    </button>
+</div>
+
+<div id="settings" class="fixed inset-0 bg-black/90 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-[#1c1c1f] p-6 rounded-xl w-full max-w-md border border-gray-800 shadow-2xl">
+        <h2 class="text-xl mb-2 font-bold text-blue-400">API Settings</h2>
+        <p class="text-xs text-gray-400 mb-4">Enter OpenRouter API Key to start chatting.</p>
+        <input id="api-key" type="password" placeholder="sk-or-v1-...." class="w-full p-3 bg-black border border-gray-700 rounded-lg mb-4 text-white outline-none focus:border-blue-500">
+        <div class="flex gap-2">
+            <button onclick="saveSettings()" class="bg-blue-600 p-3 flex-1 rounded-lg font-bold">Save Changes</button>
+            <button onclick="toggleSettings()" class="bg-gray-800 p-3 rounded-lg px-6">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let API_KEY = "";
+    try { API_KEY = localStorage.getItem("api") || ""; } catch(e) { console.error("Storage access denied"); }
+
+    let MODE = "chat";
+    let LIVE_VOICE = false;
+    let SELECTED_LANG = "bn-BD";
+
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+
+    setInterval(() => {
+        document.getElementById("clock").innerText = new Date().toLocaleTimeString();
+    }, 1000);
+
+    function setLang(lang) {
+        SELECTED_LANG = lang;
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+        if(lang === 'bn-BD') document.getElementById('lang-bn').classList.add('active');
+        if(lang === 'en-US') document.getElementById('lang-en').classList.add('active');
+        if(lang === 'hi-IN') document.getElementById('lang-hi').classList.add('active');
+    }
+
+    function setMode(m) {
+        MODE = m;
+        document.getElementById("mode-name").innerText = m.toUpperCase() + " MODE";
+    }
+
+    function toggleLiveVoice() {
+        LIVE_VOICE = !LIVE_VOICE;
+        const btn = document.getElementById("live-voice-btn");
+        if(LIVE_VOICE) {
+            btn.classList.add("live-active", "bg-blue-900");
+        } else {
+            btn.classList.remove("live-active", "bg-blue-900");
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    document.getElementById("send-btn").onclick = sendMessage;
+    userInput.addEventListener("keydown", (e) => { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+    async function sendMessage() {
+        let text = userInput.value.trim();
+        if (!text) return;
+        if(!API_KEY) { toggleSettings(); return; }
+
+        appendUser(text);
+        userInput.value = "";
+        let typingIndicator = appendTyping();
+
+        let systemPrompt = "You are Rayhan AI. Response language: " + SELECTED_LANG;
+        if (SELECTED_LANG === "bn-BD") {
+            systemPrompt += ". Respond in formal, pure Bengali (Shuddho Bangla). Be polite.";
+        }
+        if (MODE === "image") systemPrompt += ". Generate image prompts.";
+
+        try {
+            const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${API_KEY}`,
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": window.location.href,
+                    "X-Title": "Rayhan AI"
+                },
+                body: JSON.stringify({
+                    model: document.getElementById("model-select").value,
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: text }
+                    ]
+                })
+            });
+
+            const data = await res.json();
+            typingIndicator.remove();
+            let aiResponse = data?.choices?.[0]?.message?.content || "API Error: No response.";
+            
+            typeAI(aiResponse);
+            if (LIVE_VOICE) speak(aiResponse);
+
+        } catch (err) {
+            typingIndicator.remove();
+            appendAI("Error: Something went wrong. Check API Key or Connection.");
+        }
+    }
+
+    function typeAI(text) {
+        let div = document.createElement("div");
+        div.className = "ai-msg";
+        chatBox.appendChild(div);
+        let i = 0;
+        let interval = setInterval(() => {
+            div.innerText = text.slice(0, i);
+            i++;
+            if (i > text.length) {
+                clearInterval(interval);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }, 15);
+    }
+
+    function appendUser(text) {
+        let div = document.createElement("div");
+        div.className = "user-msg";
+        div.innerText = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendAI(text) {
+        let div = document.createElement("div");
+        div.className = "ai-msg";
+        div.innerText = text;
+        chatBox.appendChild(div);
+    }
+
+    function appendTyping() {
+        let div = document.createElement("div");
+        div.className = "ai-msg typing";
+        div.innerText = "Rayhan AI is thinking...";
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return div;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+        const recognition = new SpeechRec();
+        document.getElementById("voice-btn").onclick = () => {
+            recognition.lang = SELECTED_LANG;
+            recognition.start();
+        };
+        recognition.onresult = e => {
+            userInput.value = e.results[0][0].transcript;
+            sendMessage();
+        };
+    }
+
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        let speech = new SpeechSynthesisUtterance(text);
+        speech.lang = SELECTED_LANG;
+        window.speechSynthesis.speak(speech);
+    }
+
+    function toggleSettings() { document.getElementById("settings").classList.toggle("hidden"); }
+    function saveSettings() {
+        API_KEY = document.getElementById("api-key").value;
+        try { localStorage.setItem("api", API_KEY); } catch(e) {}
+        toggleSettings();
+    }
+    function newChat() { chatBox.innerHTML = ""; }
+</script>
+</body>
+</html>
